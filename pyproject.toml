@@ -61,7 +61,7 @@ serve-local = [
 onnx = [
   "onnx>=1.16,<2",
   "onnxruntime>=1.17,<2",
-  "optimum>=1.18,<2",
+  "optimum>=1.18,<3",
 ]
 profiling = ["nvidia-ml-py>=12.535,<13"]
 redis = ["redis>=5.0,<6"]
@@ -75,7 +75,7 @@ all = [
   "sentencepiece>=0.2,<1",
   "onnx>=1.16,<2",
   "onnxruntime>=1.17,<2",
-  "optimum>=1.18,<2",
+  "optimum>=1.18,<3",
   "nvidia-ml-py>=12.535,<13",
   "redis>=5.0,<6",
 ]

@@ -20,9 +20,10 @@ WORKDIR /app
 
 RUN groupadd --system --gid 999 medslm && useradd --system --uid 999 --gid medslm --home /app medslm
 COPY --from=builder /wheels /wheels
-COPY pyproject.toml README.md ./
+COPY pyproject.toml README.md requirements-lock.txt ./
 RUN WHEEL="$(ls /wheels/*.whl)" \
-    && python -m pip install --no-cache-dir "${WHEEL}[redis]" \
+    && python -m pip install --no-cache-dir -r requirements-lock.txt \
+    && python -m pip install --no-cache-dir --no-deps "${WHEEL}" \
     && rm -rf /wheels \
     && mkdir -p /app/logs /app/artifacts/models \
     && chown -R medslm:medslm /app

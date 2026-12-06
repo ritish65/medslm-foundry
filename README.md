@@ -210,6 +210,8 @@ ONNX export/dynamic INT8 quantization wrappers are included under optional extra
 
 ## Serving architecture and operations
 
+Mermaid runtime/deployment and lifecycle release-evidence diagrams are maintained in `docs/architecture.md`.
+
 The API layer includes:
 
 - provider abstraction (`mock`, local Transformers, vLLM/OpenAI-compatible HTTP);

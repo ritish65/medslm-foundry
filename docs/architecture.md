@@ -38,39 +38,153 @@ These boundaries are enforced through product copy, typed schemas, routing rules
 
 ## 3. High-level component view
 
-```text
-                         ┌──────────────────────────────┐
-                         │ MedEvidence / CareFlow / CLI │
-                         └──────────────┬───────────────┘
-                                        │ typed async client
-                                        ▼
-┌────────────────────────────────────────────────────────────────┐
-│ FastAPI serving layer                                          │
-│ authN/Z │ rate limits │ validation │ safety routing │ streaming │
-│ audit hashes │ Prometheus │ concurrency │ provider abstraction │
-└──────────────┬──────────────────────────────┬─────────────────┘
-               │                              │
-               ▼                              ▼
-       ModelProvider implementations    Model artifact registry
-       mock / transformers / vLLM /     immutable manifests +
-       OpenAI-compatible                SHA-256 file inventory
-               │
-               ▼
-       versioned model artifacts
+The serving system is a stateless, provider-neutral inference gateway. Safety, validation, auditability, and observability remain in the application layer regardless of whether generation is performed by vLLM, a compatible remote gateway, or a local model runtime.
 
-Offline lifecycle:
-raw public/synthetic sources
-  → license/provenance capture
-  → normalization + PHI screening/redaction
-  → quality filtering
-  → exact/near deduplication
-  → train/eval decontamination
-  → deterministic split assignment
-  → instruction formatting
-  → manifest + dataset card
-  → training/adaptation + experiment records
-  → frozen evaluation + regression gates
-  → integrity-verified artifact package
+### 3.1 Runtime and deployment architecture
+
+```mermaid
+flowchart LR
+    subgraph Consumers["Downstream consumers"]
+        ME["MedEvidence AI"]
+        CF["CareFlow Agent"]
+        IC["Typed integration client<br/>CLI and partner services"]
+    end
+
+    subgraph Edge["Managed edge"]
+        LB["HTTPS load balancer / API gateway<br/>TLS termination, WAF, ingress policy"]
+    end
+
+    subgraph Orchestrator["Container orchestration<br/>ECS/Fargate or Kubernetes"]
+        subgraph API["MedSLM Foundry API replicas"]
+            AUTH["API-key authentication<br/>tenant and role authorization"]
+            RL["Rate limiting<br/>fixed-window tenant controls"]
+            ROUTER["FastAPI routers<br/>strict pydantic contracts"]
+            SAFETY["Deterministic safety router<br/>bounded healthcare tasks"]
+            SERVICE["Model service<br/>prompt construction, output validation,<br/>citation enforcement, usage and cost accounting"]
+            PA["ModelProvider interface<br/>generate, stream, health, capabilities"]
+            AUDIT["Audit logger<br/>hash-only, append-only hash chain"]
+            METRICS["Prometheus metrics<br/>bounded labels only"]
+        end
+
+        REDIS["Redis<br/>distributed rate-limit state"]
+        REGISTRY["Model artifact registry<br/>immutable manifests and SHA-256 inventory"]
+    end
+
+    SECRETS["Secret manager<br/>tenant key hashes and provider credential"]
+
+    subgraph Providers["Generation providers"]
+        VLLM["vLLM / OpenAI-compatible gateway<br/>preferred production inference runtime"]
+        LOCAL["Local Transformers runtime<br/>optional development or controlled deployment"]
+        MOCK["Deterministic mock<br/>CI and development only"]
+    end
+
+    subgraph Observability["Operations and evidence"]
+        PROM["Prometheus"]
+        GRAFANA["Grafana dashboards and alerts"]
+        CENTRAL["Central immutable log/audit store"]
+        RUNBOOK["Runbooks, reports, rollback evidence"]
+    end
+
+    ME --> LB
+    CF --> LB
+    IC --> LB
+    LB --> AUTH
+    SECRETS --> AUTH
+    AUTH --> RL
+    RL --> REDIS
+    RL --> ROUTER
+    ROUTER --> SAFETY
+    SAFETY --> SERVICE
+    SERVICE --> PA
+    PA --> VLLM
+    PA --> LOCAL
+    PA --> MOCK
+    REGISTRY -. integrity and model metadata .-> ROUTER
+    SERVICE --> AUDIT
+    SERVICE --> METRICS
+    AUDIT --> CENTRAL
+    METRICS --> PROM
+    PROM --> GRAFANA
+    CENTRAL --> RUNBOOK
+    GRAFANA --> RUNBOOK
+```
+
+### 3.2 Offline lifecycle and release-evidence architecture
+
+```mermaid
+flowchart TD
+    subgraph Sources["Approved input sources"]
+        SYN["Synthetic fixtures"]
+        PUB["Licensed/public biomedical sources"]
+        LOCAL["Reviewed local JSONL or text corpora"]
+    end
+
+    subgraph DataPlane["Immutable dataset pipeline"]
+        INV["Source inventory<br/>license, provenance, retrieval date"]
+        INGEST["Ingestion adapters"]
+        NORMALIZE["Unicode and text normalization"]
+        PHI["PHI screening and redaction"]
+        QUALITY["Explainable quality filters"]
+        DEDUP["Exact and near deduplication"]
+        DECON["Evaluation decontamination"]
+        SPLIT["Deterministic train/validation/test split"]
+        FORMAT["Task formatting"]
+        MANIFEST["Dataset manifest and dataset card<br/>immutable versioned evidence"]
+    end
+
+    FROZEN["Frozen evaluation and safety benchmarks"]
+    TOKENIZER["Tokenizer analysis<br/>fertility, fragmentation, context cost"]
+
+    subgraph TrainingPlane["Isolated training environment"]
+        TRAIN["Tiny Transformer or Transformers adaptation<br/>continued pretraining, SFT, LoRA/QLoRA, DPO"]
+        TRACK["Experiment tracker<br/>config hash, hardware, metrics, cost, failure mode"]
+    end
+
+    subgraph ReleaseGate["Evaluation and release gate"]
+        EVAL["Typed evaluation harness<br/>task, citation, schema, latency metrics"]
+        SAFETYEVAL["Safety benchmark<br/>unsafe response and over-refusal scoring"]
+        REGRESSION["Regression comparison<br/>baseline thresholds and critical slices"]
+        DECISION{"Release approved?"}
+    end
+
+    REWORK["Hold release<br/>remediate data, training, or safety evidence"]
+    PACKAGE["Artifact packaging<br/>model card, manifest, SHA-256 file inventory"]
+    REGISTRY2["Immutable artifact registry"]
+    DEPLOY["Staged deployment<br/>smoke tests, canary, monitoring, rollback"]
+    REPORTS["Release evidence<br/>training, evaluation, inference, model and dataset reports"]
+
+    SYN --> INV
+    PUB --> INV
+    LOCAL --> INV
+    INV --> INGEST --> NORMALIZE --> PHI --> QUALITY --> DEDUP --> DECON --> SPLIT --> FORMAT --> MANIFEST
+    FROZEN -. contamination reference .-> DECON
+    MANIFEST --> TOKENIZER
+    MANIFEST --> TRAIN
+    TOKENIZER -. context and cost evidence .-> TRAIN
+    TRAIN -. immutable run record .-> TRACK
+    TRAIN --> EVAL
+    FROZEN --> EVAL
+    FROZEN --> SAFETYEVAL
+    EVAL --> REGRESSION
+    SAFETYEVAL --> REGRESSION
+    TRACK --> REGRESSION
+    REGRESSION --> DECISION
+    DECISION -- approved --> PACKAGE
+    DECISION -- rejected or unsafe --> REWORK
+    REWORK -. next reviewed iteration .-> TRAIN
+    PACKAGE --> REGISTRY2
+    PACKAGE --> REPORTS
+    EVAL --> REPORTS
+    REGRESSION --> REPORTS
+    REGISTRY2 --> DEPLOY
+    DEPLOY -. approved artifact/configuration .-> API["Production serving replicas"]
+```
+
+The lifecycle invariant is:
+
+```text
+dataset version -> training config hash -> run id -> artifact version ->
+evaluation evidence -> deployment decision -> serving configuration
 ```
 
 ## 4. Data plane

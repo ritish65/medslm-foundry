@@ -16,7 +16,7 @@ def train_bpe_tokenizer(
     vocab_size: int = 32_000,
     min_frequency: int = 2,
     special_tokens: list[str] | None = None,
-) -> dict[str, str | int]:
+) -> dict[str, str | int | list[str]]:
     """Train a byte-level BPE tokenizer and write tokenizer plus provenance metadata."""
 
     try:
@@ -40,7 +40,7 @@ def train_bpe_tokenizer(
 
     tokenizer_path = output / "tokenizer.json"
     tokenizer.save(str(tokenizer_path))
-    metadata = {
+    metadata: dict[str, str | int | list[str]] = {
         "type": "byte_level_bpe",
         "vocab_size": tokenizer.get_vocab_size(),
         "requested_vocab_size": vocab_size,

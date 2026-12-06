@@ -1,0 +1,14 @@
+base_url: http://localhost:8000
+api_key: null
+endpoint: /v1/generate
+stream_endpoint: /v1/generate/stream
+prompts:
+  - Summarize the supplied biomedical evidence cautiously.
+  - Extract structured evidence fields without inventing unsupported facts.
+total_requests: 100
+concurrency: 8
+warmup_requests: 5
+max_tokens: 128
+timeout_seconds: 60
+stream: true
+task_type: free_generation

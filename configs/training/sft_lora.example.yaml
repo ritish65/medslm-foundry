@@ -1,0 +1,31 @@
+experiment_name: medslm-sft-lora-example
+output_dir: artifacts/models/medslm-sft-lora-example
+dataset_path: data/processed/medslm-demo/0.1.0/instructions_train.jsonl
+dataset_version: medslm-demo-0.1.0
+model_name_or_path: REPLACE_WITH_LICENSE_REVIEWED_BASE_MODEL
+seed: 17
+max_steps: 100
+batch_size: 2
+gradient_accumulation_steps: 8
+learning_rate: 0.00002
+weight_decay: 0.0
+warmup_steps: 10
+max_grad_norm: 1.0
+mixed_precision: bf16
+gradient_checkpointing: true
+eval_steps: 50
+save_steps: 50
+logging_steps: 5
+max_sequence_length: 2048
+estimated_gpu_hour_cost: 0.0
+method: lora
+lora_rank: 16
+lora_alpha: 32
+lora_dropout: 0.05
+target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+load_in_4bit: false
+merge_adapter: false

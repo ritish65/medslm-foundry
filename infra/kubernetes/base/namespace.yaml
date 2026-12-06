@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: medslm
+  labels:
+    app.kubernetes.io/part-of: medslm-foundry
+    pod-security.kubernetes.io/enforce: restricted

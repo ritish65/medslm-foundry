@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: medslm-config
+  namespace: medslm
+data:
+  MEDSLM_ENVIRONMENT: production
+  MEDSLM_MODEL_PROVIDER: vllm
+  MEDSLM_MODEL_ID: medslm-pico-7b
+  # Point to an independently deployed vLLM/OpenAI-compatible service in your overlay.
+  MEDSLM_VLLM_BASE_URL: http://medslm-vllm.medslm.svc.cluster.local:8000/v1
+  MEDSLM_AUDIT_LOG_PATH: /var/log/medslm/audit.jsonl
+  MEDSLM_RATE_LIMIT_REQUESTS: "120"
+  MEDSLM_RATE_LIMIT_BACKEND: redis
+  MEDSLM_REDIS_URL: redis://medslm-redis:6379/0

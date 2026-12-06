@@ -1,0 +1,70 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Data/model artifacts (small fixtures are intentionally committed)
+data/raw/*
+data/processed/*
+data/task_formats/*
+artifacts/datasets/*
+artifacts/models/*
+artifacts/tokenizers/*
+artifacts/reports/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!data/task_formats/.gitkeep
+!artifacts/datasets/.gitkeep
+!artifacts/models/.gitkeep
+!artifacts/tokenizers/.gitkeep
+!artifacts/reports/.gitkeep
+*.pt
+*.bin
+*.safetensors
+*.gguf
+*.onnx
+*.ckpt
+
+# Logs and runtime state
+logs/
+*.log
+.audit/
+runs/
+wandb/
+mlruns/
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Infrastructure
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log

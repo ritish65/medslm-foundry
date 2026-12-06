@@ -1,0 +1,67 @@
+services:
+  api:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile
+    image: medslm-foundry:local
+    ports:
+      - "8000:8000"
+    environment:
+      MEDSLM_ENVIRONMENT: development
+      MEDSLM_AUTH_DISABLED: "true"
+      MEDSLM_MODEL_PROVIDER: mock
+      MEDSLM_MODEL_ID: medslm-dev
+      MEDSLM_RATE_LIMIT_BACKEND: redis
+      MEDSLM_REDIS_URL: redis://redis:6379/0
+      MEDSLM_AUDIT_LOG_PATH: /app/logs/audit.jsonl
+    volumes:
+      - medslm-logs:/app/logs
+      - medslm-artifacts:/app/artifacts
+    depends_on:
+      redis:
+        condition: service_started
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.2-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+    ports:
+      - "9090:9090"
+    volumes:
+      - ../monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ../monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ../monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+volumes:
+  medslm-logs:
+  medslm-artifacts:
+  redis-data:
+  prometheus-data:
+  grafana-data:

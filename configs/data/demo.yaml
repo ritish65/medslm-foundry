@@ -1,0 +1,39 @@
+dataset_name: medslm-demo
+dataset_version: 0.1.0
+preprocessing_version: "1"
+output_dir: data/processed
+sources:
+  - name: synthetic_biomedical
+    type: jsonl
+    path: data/fixtures/synthetic_biomedical.jsonl
+    license_name: synthetic-fixture
+    source_name: synthetic-fixtures
+    synthetic: true
+    max_records: 100
+quality:
+  min_chars: 40
+  max_chars: 100000
+  min_words: 6
+  max_repeated_token_ratio: 0.35
+  max_control_character_ratio: 0.01
+  allow_non_english: false
+  remove_boilerplate: true
+near_duplicate:
+  shingle_size: 5
+  num_permutations: 64
+  band_size: 8
+  jaccard_threshold: 0.82
+split:
+  train_fraction: 0.67
+  validation_fraction: 0.16
+  test_fraction: 0.17
+  seed: 17
+decontamination:
+  exact_match: true
+  normalized_match: true
+  shingle_threshold: 0.65
+  shingle_size: 8
+  remove_contaminated: true
+eval_paths:
+  - data/evals/frozen_benchmark.jsonl
+seed: 17

@@ -1,0 +1,31 @@
+model:
+  vocab_size: 128
+  max_sequence_length: 32
+  num_layers: 2
+  hidden_size: 64
+  num_attention_heads: 4
+  feedforward_multiplier: 4.0
+  dropout: 0.0
+  rope_theta: 10000.0
+  use_bias: false
+training:
+  experiment_name: tiny-cpu-smoke
+  output_dir: runs/tiny-cpu-smoke
+  dataset_version: synthetic-token-fixture-v1
+  seed: 17
+  max_steps: 20
+  batch_size: 2
+  gradient_accumulation_steps: 1
+  learning_rate: 0.001
+  warmup_steps: 2
+  max_grad_norm: 1.0
+  mixed_precision: none
+  gradient_checkpointing: false
+  eval_steps: 10
+  save_steps: 10
+  logging_steps: 2
+  max_sequence_length: 32
+sequence_length: 32
+train_token_ids: data/fixtures/tiny_token_ids.json
+validation_token_ids: data/fixtures/tiny_token_ids.json
+device: cpu
